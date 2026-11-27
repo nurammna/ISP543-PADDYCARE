@@ -123,4 +123,4 @@ elif st.session_state.page == "farmer_screen":
         st.subheader("🌱 Farmer Portal")
         st.info("Ready for Screen 2 of your storyboard (e.g., Farmer Login / Leaf Image Upload).")
         if st.button("⬅ Back to Role Selection"):
-            st.session_state.page = "
+            st.session_state.page = ""

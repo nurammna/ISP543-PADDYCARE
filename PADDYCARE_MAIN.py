@@ -1,0 +1,366 @@
+from importlib.util import module_from_spec, spec_from_file_location
+from pathlib import Path
+import hashlib
+import streamlit as st
+
+st.set_page_config(page_title="PaddyCare", page_icon="🌾", layout="wide", initial_sidebar_state="collapsed")
+
+#shared data
+USERS = {
+    "farmer@paddycare.demo": {"password":"farmer123", "name":"nica & ammna", "role":"Farmer", "farm":"sawah seri muka"},
+}
+DISEASES = [
+    {"name":"Rice Blast","malay":"Hawar Daun / Karah","risk":"High","symptoms":["Diamond-shaped lesions with grey centres","Brown or reddish margins on leaves","Neck infection may cause panicles to break"],"causes":"Often favoured by high humidity, prolonged leaf wetness, excess nitrogen, and dense planting.","actions":["Remove heavily infected leaves where practical","Avoid excess nitrogen fertiliser","Improve field airflow and follow local fungicide guidance"],"icon":"🍂"},
+    {"name":"Bacterial Leaf Blight","malay":"Hawar Daun Bakteria","risk":"Medium","symptoms":["Water-soaked streaks near leaf edges","Yellow to white wavy lesions","Leaves dry from the tip downward"],"causes":"Spreads through rain splash, irrigation water, wounds, and contaminated tools or seedlings.","actions":["Use clean seed and seedlings","Avoid walking through wet crops","Keep bunds and irrigation channels managed"],"icon":"🌾"},
+    {"name":"Sheath Blight","malay":"Hawar Sarung","risk":"Medium","symptoms":["Oval green-grey lesions on the leaf sheath","Lesions expand upward into the canopy","Lodging and poor grain filling in severe cases"],"causes":"More common in dense canopies with high humidity and prolonged standing water.","actions":["Reduce unnecessary plant density","Manage nitrogen carefully","Monitor lower sheaths after canopy closure"],"icon":"🌿"},
+    {"name":"Brown Spot","malay":"Bintik Coklat","risk":"Low","symptoms":["Small circular brown spots","Yellow halos around older lesions","Poor grain quality when infection is severe"],"causes":"Can be associated with nutrient stress, poor soil fertility, and infected seed.","actions":["Use balanced fertiliser","Improve soil condition","Use clean seed and remove crop residue responsibly"],"icon":"🟤"},
+]
+CHECKLIST = [
+    {"id":"spots","title":"Brown or grey spots on leaves","help":"Check whether spots have a grey centre, brown margin, or yellow halo. Note whether they are round or diamond-shaped."},
+    {"id":"yellowing","title":"Leaves turning yellow","help":"Compare older and newer leaves. Check if yellowing starts from the tip, edge, or between the veins."},
+    {"id":"wilting","title":"Leaves curling or wilting","help":"Look for dry soil, water stress, insect damage, or lesions around the leaf sheath and stem."},
+    {"id":"sheath","title":"Lesions on the leaf sheath","help":"Open the canopy and inspect lower sheaths for oval, water-soaked, or green-grey marks."},
+    {"id":"panicle","title":"Panicle or grain development problem","help":"Check if panicles are empty, broken at the neck, discoloured, or filling unevenly."},
+    {"id":"pest","title":"Insects or unusual marks","help":"Inspect the underside of leaves and stems for insects, eggs, webbing, sticky residue, or feeding scars."},
+]
+#design
+def inject_css():
+    st.markdown("""<style>
+    @import url('https://fonts.googleapis.com/css2?family=DM+Mono&family=Manrope:wght@400;500;600;700;800&display=swap');
+    :root{--ink:#1b382f;--muted:#62766b;--cream:#f4f6f0;--paper:#fffefa;--moss:#286149;--lime:#dcebb4;--orange:#cd744e;--line:#d9e3da}
+    html,body,[class*="css"]{font-family:Manrope,sans-serif}.stApp{background:var(--cream);color:var(--ink)}[data-testid="stHeader"]{background:transparent}[data-testid="stSidebar"]{background:#194b3a}[data-testid="stSidebar"] *{color:#f5f6e9!important}.block-container{padding:2rem 5vw 4rem;max-width:1500px}h1,h2,h3{color:var(--ink);letter-spacing:-.04em}h1{font-size:clamp(2.5rem,5vw,5rem);line-height:.98;font-weight:800}p{color:var(--muted);line-height:1.65}.eyebrow{color:var(--orange);font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:.13em;font-size:.73rem}.mono{font-family:'DM Mono',monospace;font-size:.74rem;color:var(--muted)}.brand{font-size:1.25rem;font-weight:800;margin:.2rem 0 2.2rem}.brand-mark{display:inline-grid;place-items:center;background:var(--lime);color:var(--ink);width:2rem;height:2rem;border-radius:12px 12px 12px 4px;margin-right:.45rem}.hero,.card{background:var(--paper);border:1px solid var(--line);border-radius:22px;padding:1.3rem}.hero{padding:3rem;min-height:230px}.section-label{margin:2.7rem 0 1rem}.card h3{margin:.2rem 0 .35rem}.icon-tile{width:3rem;height:3rem;display:grid;place-items:center;background:var(--lime);border-radius:14px 14px 14px 4px;font-size:1.4rem}.pill{display:inline-block;background:#edf5dd;border-radius:100px;padding:.4rem .75rem;color:var(--moss);font-size:.73rem;font-weight:800;margin:.15rem .2rem .15rem 0}.metric{font-size:2rem;color:var(--moss);font-weight:800}.metric-label{font-size:.8rem;color:var(--muted)}.auth-wrap{max-width:510px;margin:4rem auto;background:var(--paper);border:1px solid var(--line);border-radius:28px;padding:2rem 2.2rem}.auth-brand{text-align:center;font-size:1.35rem;font-weight:800;margin-bottom:1.7rem}.auth-brand span{background:var(--lime);border-radius:13px;padding:.5rem;margin-right:.4rem}.result-head{background:var(--moss);border-radius:22px;padding:1.4rem;color:white}.result-head h2,.result-head p,.result-head .mono{color:white}.confidence{display:inline-block;background:var(--lime);color:var(--ink);border-radius:100px;padding:.35rem .7rem;font-size:.73rem;font-weight:800}.care-chip{background:#edf4df;border-radius:12px;padding:.8rem;min-height:85px}.care-chip strong{display:block;color:var(--moss);font-size:.78rem}.care-chip span{color:var(--ink);font-size:.8rem}.safety{border-left:4px solid var(--orange);background:#fff0e9;padding:1rem;border-radius:0 14px 14px 0}.alert-high,.alert-medium,.alert-low{padding:1rem;border-radius:0 14px 14px 0}.alert-high{background:#fff0e9;border-left:4px solid #e6684a}.alert-medium{background:#fff6dc;border-left:4px solid #e9a43b}.alert-low{background:#eaf4e8;border-left:4px solid #6a9a62}.stButton>button{background:var(--moss);color:white;border:0;border-radius:100px;font-weight:800}.stButton>button:hover{background:var(--orange);color:white}div[data-testid="stFileUploader"]{background:#eef5df;border:2px dashed #9abb77;border-radius:18px}
+    .topbar{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:.65rem 1rem;margin-bottom:2rem;display:flex;align-items:center;gap:1rem}.topbar .brand{margin:0;white-space:nowrap}.topbar-user{text-align:right;white-space:nowrap;font-size:.78rem;color:var(--muted)}
+    div[data-testid="stRadio"] > div{gap:.25rem;display:flex;flex-wrap:wrap}div[data-testid="stRadio"] label{background:transparent;border-radius:999px;padding:.55rem .8rem!important;color:var(--muted)!important;font-size:.78rem!important;transition:.2s}div[data-testid="stRadio"] label:hover{background:#edf5dd;color:var(--moss)!important}div[data-testid="stRadio"] label:has(input:checked){background:var(--moss);color:white!important}div[data-testid="stRadio"] label:has(input:checked) p{color:white!important}
+    .auth-wrap{margin:2.5rem auto!important}.auth-brand{margin-bottom:1.25rem}.auth-copy{text-align:center;margin-bottom:1.25rem}.auth-copy .eyebrow{margin-bottom:.45rem}.auth-copy h2{margin:.15rem 0 .55rem;font-size:2rem}.auth-copy p{max-width:390px;margin:0 auto}.auth-wrap [data-testid="stForm"]{border:0;padding:0}.auth-wrap [data-testid="stTextInput"]{margin-bottom:.75rem}.auth-wrap [data-testid="stFormSubmitButton"]>button{margin-top:.25rem}.auth-signup{text-align:center;margin:1.1rem 0 .55rem}@media(max-width:640px){.auth-wrap{margin:1rem auto!important;padding:1.35rem!important}.auth-copy h2{font-size:1.75rem}}
+    </style>""", unsafe_allow_html=True)
+    st.markdown(
+        """
+        <style>
+        .block-container {
+            max-width: 1280px;
+            padding: 2rem clamp(1rem, 4vw, 3rem) 4rem;
+        }
+        .card, .hero, .topbar {
+            box-shadow: 0 8px 24px rgba(24, 53, 45, .045);
+        }
+        .card {
+            transition: border-color .2s ease, box-shadow .2s ease;
+        }
+        .card:hover {
+            border-color: #b9cbb0;
+            box-shadow: 0 12px 30px rgba(24, 53, 45, .09);
+        }
+        .login-intro {
+            max-width: 620px;
+            padding: 1.5rem .75rem;
+        }
+        .login-intro h1 {
+            max-width: 11ch;
+            margin: .8rem 0 1rem;
+            font-size: clamp(2.6rem, 4vw, 4.2rem);
+            line-height: 1.04;
+        }
+        .login-intro > p {
+            max-width: 37rem;
+            font-size: 1.02rem;
+        }
+        .login-intro-features {
+            display: grid;
+            gap: .65rem;
+            margin-top: 1.5rem;
+        }
+        .login-intro-feature {
+            display: grid;
+            grid-template-columns: 2rem 1fr;
+            gap: .75rem;
+            align-items: start;
+            padding: .8rem .9rem;
+            border: 1px solid rgba(217, 227, 218, .9);
+            border-radius: 16px;
+            background: rgba(255, 254, 250, .78);
+            backdrop-filter: blur(8px);
+        }
+        .login-intro-feature > span {
+            color: var(--orange);
+            font-family: 'DM Mono', monospace;
+            font-size: .78rem;
+            font-weight: 700;
+            padding-top: .15rem;
+        }
+        .login-intro-feature strong {
+            display: block;
+            color: var(--ink);
+            font-size: .92rem;
+        }
+        .login-intro-feature small {
+            display: block;
+            margin-top: .15rem;
+            color: var(--muted);
+            line-height: 1.45;
+        }
+        .login-intro-note {
+            margin-top: 1rem;
+            color: var(--muted);
+            font-size: .76rem;
+        }
+        .stButton > button, [data-testid="stFormSubmitButton"] > button {
+            min-height: 2.8rem;
+            border: 0;
+            border-radius: 999px;
+            background: var(--moss);
+            color: white;
+            transition: background-color .18s ease, transform .18s ease, box-shadow .18s ease;
+        }
+        .stButton > button:hover, [data-testid="stFormSubmitButton"] > button:hover {
+            background: var(--orange);
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(31, 96, 71, .18);
+        }
+        .stButton > button p, [data-testid="stFormSubmitButton"] > button p {
+            color: inherit;
+        }
+        .stButton > button:focus-visible, [data-testid="stFormSubmitButton"] > button:focus-visible {
+            outline: 3px solid #ef8057;
+            outline-offset: 3px;
+        }
+        .stApp:has(.auth-copy) {
+            background:
+                linear-gradient(rgba(247, 249, 242, .48), rgba(247, 249, 242, .58)),
+                url("/app/static/paddy-field-bg.png") center / cover no-repeat;
+        }
+        .stApp:has(.auth-copy) [data-testid="stAppViewContainer"] {
+            background: transparent;
+        }
+        .stApp:has(.auth-copy) div[data-testid="stVerticalBlock"]:has(.auth-copy):not(:has(div[data-testid="stVerticalBlock"] .auth-copy)) {
+            background: var(--paper);
+            border-color: rgba(217, 227, 218, .9);
+            border-radius: 28px;
+            box-shadow: 0 24px 70px rgba(27, 56, 47, .12);
+        }
+        .topbar {
+            border-color: var(--line);
+            box-shadow: 0 8px 26px rgba(27, 56, 47, .07);
+        }
+        div[data-testid="stRadio"] > div[role="radiogroup"] {
+            width: 100%;
+            gap: .35rem;
+            padding: .4rem;
+            border: 1px solid var(--line);
+            border-radius: 18px;
+            background: #eaf0e8;
+        }
+        div[data-testid="stRadio"] label {
+            flex: 1 1 auto;
+            justify-content: center;
+            padding: .65rem .9rem !important;
+            font-size: .82rem !important;
+            font-weight: 700 !important;
+        }
+        div[data-testid="stRadio"] label[data-baseweb="radio"] > div:first-child {
+            display: none;
+        }
+        div[data-testid="stRadio"] label:has(input:checked) {
+            background: var(--moss);
+            color: white !important;
+            box-shadow: 0 3px 10px rgba(40, 97, 73, .2);
+        }
+        div[data-testid="stRadio"] label:has(input:checked) p {
+            color: white !important;
+        }
+        [data-testid="stTextInput"] input,
+        [data-testid="stSelectbox"] [role="combobox"] {
+            border-radius: 12px;
+        }
+        [data-testid="stExpander"], [data-testid="stAlert"] {
+            border-radius: 16px;
+        }
+        @media (max-width: 760px) {
+            .block-container {
+                width: auto;
+                padding: 1.25rem 1rem 2.5rem;
+            }
+            .login-intro {
+                padding: .5rem 0 1rem;
+            }
+            .login-intro h1 {
+                font-size: clamp(2.2rem, 9vw, 3rem);
+            }
+            .topbar {
+                flex-wrap: wrap;
+                gap: .65rem;
+                margin-bottom: 1.25rem;
+            }
+            .topbar-user {
+                white-space: normal;
+            }
+            .hero {
+                padding: 1.5rem;
+            }
+            div[data-testid="stRadio"] > div[role="radiogroup"] {
+                justify-content: flex-start;
+            }
+            div[data-testid="stRadio"] label {
+                flex: 1 1 30%;
+                padding: .55rem .6rem !important;
+            }
+        }
+        media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                transition-duration: .01ms !important;
+                scroll-behavior: auto !important;
+            }
+        }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
+    if st.session_state.get("dark_mode"):
+        st.markdown(
+            """
+            <style>
+            :root {
+                --ink: #e8f0e9;
+                --muted: #b5c4b8;
+                --cream: #101914;
+                --paper: #1b2921;
+                --moss: #397451;
+                --lime: #334b39;
+                --orange: #e99a76;
+                --line: #35483c;
+            }
+            .stApp, [data-testid="stAppViewContainer"] {
+                background: var(--cream) !important;
+                color: var(--ink) !important;
+            }
+            h1, h2, h3, label, [data-testid="stWidgetLabel"] {
+                color: var(--ink) !important;
+            }
+            .card, .hero, .topbar, .auth-wrap,
+            [data-testid="stVerticalBlockBorderWrapper"] {
+                background: var(--paper) !important;
+                border-color: var(--line) !important;
+                color: var(--ink) !important;
+            }
+            .login-intro-feature {
+                background: #223129 !important;
+                border-color: var(--line) !important;
+            }
+            .login-intro-feature strong, .login-intro-feature small {
+                color: var(--ink) !important;
+            }
+            .stApp:has(.auth-copy) {
+                background:
+                    linear-gradient(rgba(16, 25, 20, .84), rgba(16, 25, 20, .88)),
+                    url("/app/static/paddy-field-bg.png") center / cover no-repeat !important;
+            }
+            [data-testid="stTextInput"] input,
+            [data-testid="stTextArea"] textarea,
+            [data-testid="stSelectbox"] [role="combobox"],
+            [data-baseweb="select"] > div {
+                background: #223129 !important;
+                color: var(--ink) !important;
+                border-color: #465b4d !important;
+            }
+            [data-testid="stRadio"] > div[role="radiogroup"] {
+                background: #223129 !important;
+                border-color: var(--line) !important;
+            }
+            [data-testid="stRadio"] label:not(:has(input:checked)) {
+                color: var(--muted) !important;
+            }
+            [data-testid="stAlert"] {
+                background: #223129 !important;
+                color: var(--ink) !important;
+                border-color: var(--line) !important;
+            }
+            [data-testid="stExpander"] {
+                background: var(--paper) !important;
+                border-color: var(--line) !important;
+            }
+            .pill, .icon-tile, .confidence {
+                background: var(--lime) !important;
+                color: var(--ink) !important;
+            }
+            [data-testid="stSidebar"] {
+                background: #17231c !important;
+            }
+            </style>
+            """,
+            unsafe_allow_html=True,
+        )
+
+def auth_header(): st.markdown('<div class="auth-brand"><span>🌾</span>paddycare</div>', unsafe_allow_html=True)
+def login(email,password):
+    user=USERS.get(email.strip().lower()); return user if user and user["password"]==password else None
+def diagnosis_history(email):
+    history_by_user=st.session_state.setdefault("diagnosis_history",{})
+    return history_by_user.setdefault(email,[])
+def page_header(eyebrow,title,description=""): st.markdown(f'<div class="eyebrow">{eyebrow}</div><h1>{title}</h1><p>{description}</p>',unsafe_allow_html=True)
+def sync_screen_navigation():
+    st.session_state.screen = st.session_state.screen_navigation
+
+def pick_disease(photo,ids):
+    if ids:
+        if "spots" in ids or "panicle" in ids:return DISEASES[0]
+        if "sheath" in ids:return DISEASES[2]
+        if "yellowing" in ids:return DISEASES[1]
+    return DISEASES[0] if not photo else DISEASES[hashlib.sha256(photo.getvalue()).digest()[0]%len(DISEASES)]
+def disease_card(d):
+    r=d["risk"].lower(); st.markdown(f'<div class="card"><span class="pill">{d["risk"]} risk</span><span class="pill">{d["malay"]}</span><h3>{d["icon"]} {d["name"]}</h3><p>{d["causes"]}</p><div class="alert-{r}"><b>Look for:</b> {d["symptoms"][0]}</div></div>',unsafe_allow_html=True)
+
+def load_screen(filename):
+    spec=spec_from_file_location("paddycare_"+filename[:-3],Path(__file__).parent/"screens"/filename); mod=module_from_spec(spec); spec.loader.exec_module(mod); return mod
+
+CTX={"page_header":page_header,"auth_header":auth_header,"login":login,"diagnosis_history":diagnosis_history,"pick_disease":pick_disease,"disease_card":disease_card,"USERS":USERS,"DISEASES":DISEASES,"CHECKLIST":CHECKLIST}
+FILES={"LOGIN_PAGE":"LOGIN_PAGE.py","SIGNUP_PAGE":"SIGNUP_PAGE.py","FARMER_HOME":"FARMER_HOME.py","SYMPTOMS_CHECKLIST":"SYMPTOMS_CHECKLIST.py","RESULT_PAGE":"RESULT_PAGE.py","DISEASE_LIBRARY":"DISEASE_LIBRARY.py","PROFILE_SETTINGS":"PROFILE_SETTINGS.py","DIAGNOSIS_HISTORY":"DIAGNOSIS_HISTORY.py"}
+SCREENS={key:load_screen(file) for key,file in FILES.items()}
+if "dark_mode" not in st.session_state:
+    st.session_state.dark_mode = False
+st.markdown('<div style="height:2.5rem"></div>', unsafe_allow_html=True)
+theme_col, _ = st.columns([2, 9])
+with theme_col:
+    st.toggle("Dark mode", key="dark_mode")
+inject_css()
+
+if "authenticated" not in st.session_state: st.session_state.authenticated=False
+if "auth_screen" not in st.session_state: st.session_state.auth_screen="LOGIN_PAGE"
+if "screen" not in st.session_state: st.session_state.screen="FARMER_HOME"
+if not st.session_state.authenticated:
+    SCREENS[st.session_state.auth_screen].render(CTX); st.stop()
+
+user=st.session_state.user
+if user["role"] != "Farmer":
+    st.session_state.authenticated=False
+    st.rerun()
+allowed=["FARMER_HOME","SYMPTOMS_CHECKLIST","RESULT_PAGE","DISEASE_LIBRARY","PROFILE_SETTINGS","DIAGNOSIS_HISTORY"]
+if st.session_state.screen not in allowed: st.session_state.screen=allowed[0]
+NAV_LABELS = {
+    "FARMER_HOME": "Home",
+    "SYMPTOMS_CHECKLIST": "Check symptoms",
+    "RESULT_PAGE": "Results",
+    "DISEASE_LIBRARY": "Disease library",
+    "PROFILE_SETTINGS": "Profile",
+    "DIAGNOSIS_HISTORY": "History",
+}
+if st.session_state.get("screen_navigation") != st.session_state.screen:
+    st.session_state.screen_navigation = st.session_state.screen
+
+header_col, logout_col = st.columns([10, 1])
+with header_col:
+    st.markdown('<div class="topbar"><div class="brand"><span class="brand-mark">🌾</span>paddycare</div><div style="flex:1"></div><div class="topbar-user"><b>'+user["name"]+'</b><br>'+user["role"]+' · '+user["farm"]+'</div></div>',unsafe_allow_html=True)
+with logout_col:
+    if st.button("Log out", use_container_width=True, key="logout_button"):
+        st.session_state.authenticated=False
+        st.rerun()
+st.radio(
+    "Navigate",
+    allowed,
+    index=allowed.index(st.session_state.screen_navigation),
+    horizontal=True,
+    label_visibility="collapsed",
+    format_func=lambda screen: NAV_LABELS[screen],
+    key="screen_navigation",
+    on_change=sync_screen_navigation,
+)
+SCREENS[st.session_state.screen].render(CTX,user)
+st.markdown('<div style="text-align:center;color:#64766a;font-size:.75rem;margin-top:4rem">PaddyCare · Observe early, act carefully, grow stronger.</div>',unsafe_allow_html=True)

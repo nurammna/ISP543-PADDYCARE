@@ -2,6 +2,7 @@ from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
 import hashlib
 import streamlit as st
+import database as db
 
 st.set_page_config(page_title="PaddyCare", page_icon="🌾", layout="wide", initial_sidebar_state="collapsed")
 
@@ -15,6 +16,11 @@ DISEASES = [
     {"name":"Sheath Blight","malay":"Hawar Sarung","risk":"Medium","symptoms":["Oval green-grey lesions on the leaf sheath","Lesions expand upward into the canopy","Lodging and poor grain filling in severe cases"],"causes":"More common in dense canopies with high humidity and prolonged standing water.","actions":["Reduce unnecessary plant density","Manage nitrogen carefully","Monitor lower sheaths after canopy closure"],"icon":"🌿"},
     {"name":"Brown Spot","malay":"Bintik Coklat","risk":"Low","symptoms":["Small circular brown spots","Yellow halos around older lesions","Poor grain quality when infection is severe"],"causes":"Can be associated with nutrient stress, poor soil fertility, and infected seed.","actions":["Use balanced fertiliser","Improve soil condition","Use clean seed and remove crop residue responsibly"],"icon":"🟤"},
 ]
+
+#additional for db
+db.init_db(USERS, DISEASES)
+DISEASES = db.get_all_diseases()    
+
 CHECKLIST = [
     {"id":"spots","title":"Brown or grey spots on leaves","help":"Check whether spots have a grey centre, brown margin, or yellow halo. Note whether they are round or diamond-shaped."},
     {"id":"yellowing","title":"Leaves turning yellow","help":"Compare older and newer leaves. Check if yellowing starts from the tip, edge, or between the veins."},
@@ -290,12 +296,15 @@ def inject_css():
         )
 
 def auth_header(): st.markdown('<div class="auth-brand"><span>🌾</span>paddycare</div>', unsafe_allow_html=True)
-def login(email,password):
-    user=USERS.get(email.strip().lower()); return user if user and user["password"]==password else None
+
+def login(email, password):
+    return db.verify_user(email, password)
+
 def diagnosis_history(email):
-    history_by_user=st.session_state.setdefault("diagnosis_history",{})
-    return history_by_user.setdefault(email,[])
+    return db.get_user_history(email)
+
 def page_header(eyebrow,title,description=""): st.markdown(f'<div class="eyebrow">{eyebrow}</div><h1>{title}</h1><p>{description}</p>',unsafe_allow_html=True)
+
 def sync_screen_navigation():
     st.session_state.screen = st.session_state.screen_navigation
 
@@ -311,7 +320,20 @@ def disease_card(d):
 def load_screen(filename):
     spec=spec_from_file_location("paddycare_"+filename[:-3],Path(__file__).parent/"screens"/filename); mod=module_from_spec(spec); spec.loader.exec_module(mod); return mod
 
-CTX={"page_header":page_header,"auth_header":auth_header,"login":login,"diagnosis_history":diagnosis_history,"pick_disease":pick_disease,"disease_card":disease_card,"USERS":USERS,"DISEASES":DISEASES,"CHECKLIST":CHECKLIST}
+CTX = {
+    "page_header": page_header,
+    "auth_header": auth_header,
+    "login": login,
+    "register_user": db.register_user,
+    "update_user_profile": db.update_user_profile,
+    "diagnosis_history": diagnosis_history,
+    "save_diagnosis": db.save_diagnosis,
+    "pick_disease": pick_disease,
+    "disease_card": disease_card,
+    "USERS": USERS,
+    "DISEASES": DISEASES,
+    "CHECKLIST": CHECKLIST,
+}
 FILES={"LOGIN_PAGE":"LOGIN_PAGE.py","SIGNUP_PAGE":"SIGNUP_PAGE.py","FARMER_HOME":"FARMER_HOME.py","SYMPTOMS_CHECKLIST":"SYMPTOMS_CHECKLIST.py","RESULT_PAGE":"RESULT_PAGE.py","DISEASE_LIBRARY":"DISEASE_LIBRARY.py","PROFILE_SETTINGS":"PROFILE_SETTINGS.py","DIAGNOSIS_HISTORY":"DIAGNOSIS_HISTORY.py"}
 SCREENS={key:load_screen(file) for key,file in FILES.items()}
 if "dark_mode" not in st.session_state:

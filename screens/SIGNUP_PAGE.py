@@ -34,7 +34,11 @@ def render(ctx):
                 if not all([name, email, farm, password]) or state == "Select location" or not agree:
                     st.warning("Please complete all fields.")
                 else:
-                    st.success("Account created for this demo. You can now log in.")
+                    success, msg = ctx["register_user"](email, password, name, farm, state)
+                    if success:
+                        st.success(msg)
+                    else:
+                        st.error(msg)
 
             if st.button("Back to login", use_container_width=True):
                 st.session_state.auth_screen = "LOGIN_PAGE"

@@ -2,6 +2,7 @@ from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
 import hashlib
 import streamlit as st
+import streamlit.components.v1 as components
 
 st.set_page_config(page_title="PaddyCare", page_icon="🌾", layout="wide", initial_sidebar_state="collapsed")
 
@@ -156,7 +157,7 @@ def inject_css():
             font-size: .82rem !important;
             font-weight: 700 !important;
         }
-        div[data-testid="stRadio"] label[data-baseweb="radio"] > div:first-child {
+        .st-key-app-navigation div[data-testid="stRadio"] label[data-baseweb="radio"] > div:first-child {
             display: none;
         }
         div[data-testid="stRadio"] label:has(input:checked) {
@@ -204,7 +205,7 @@ def inject_css():
                 padding: .55rem .6rem !important;
             }
         }
-        media (prefers-reduced-motion: reduce) {
+        @media (prefers-reduced-motion: reduce) {
             *, *::before, *::after {
                 transition-duration: .01ms !important;
                 scroll-behavior: auto !important;
@@ -299,6 +300,10 @@ def page_header(eyebrow,title,description=""): st.markdown(f'<div class="eyebrow
 def sync_screen_navigation():
     st.session_state.screen = st.session_state.screen_navigation
 
+def navigate_home_section(section_id):
+    st.session_state.screen = "FARMER_HOME"
+    st.session_state.home_section = section_id
+
 def pick_disease(photo,ids):
     if ids:
         if "spots" in ids or "panicle" in ids:return DISEASES[0]
@@ -334,15 +339,17 @@ if user["role"] != "Farmer":
     st.rerun()
 allowed=["FARMER_HOME","SYMPTOMS_CHECKLIST","RESULT_PAGE","DISEASE_LIBRARY","PROFILE_SETTINGS","DIAGNOSIS_HISTORY"]
 if st.session_state.screen not in allowed: st.session_state.screen=allowed[0]
+navigation_screens = [screen for screen in allowed if screen != "FARMER_HOME"]
 NAV_LABELS = {
-    "FARMER_HOME": "Home",
     "SYMPTOMS_CHECKLIST": "Check symptoms",
     "RESULT_PAGE": "Results",
     "DISEASE_LIBRARY": "Disease library",
     "PROFILE_SETTINGS": "Profile",
     "DIAGNOSIS_HISTORY": "History",
 }
-if st.session_state.get("screen_navigation") != st.session_state.screen:
+if st.session_state.screen == "FARMER_HOME":
+    st.session_state.screen_navigation = None
+else:
     st.session_state.screen_navigation = st.session_state.screen
 
 header_col, logout_col = st.columns([10, 1])
@@ -352,15 +359,254 @@ with logout_col:
     if st.button("Log out", use_container_width=True, key="logout_button"):
         st.session_state.authenticated=False
         st.rerun()
-st.radio(
-    "Navigate",
-    allowed,
-    index=allowed.index(st.session_state.screen_navigation),
-    horizontal=True,
-    label_visibility="collapsed",
-    format_func=lambda screen: NAV_LABELS[screen],
-    key="screen_navigation",
-    on_change=sync_screen_navigation,
-)
+_, navigation_col, _ = st.columns([0.5, 11, 0.5])
+with navigation_col:
+    with st.container(key="main-navigation"):
+        home_menu_col, screen_navigation_col = st.columns([1, 5])
+        with home_menu_col:
+            home_sections = [
+                ("Farmer dashboard", "farmer_dashboard"),
+                ("Local conditions", "local_conditions"),
+                ("How it works", "how_it_works"),
+                ("Video guide", "video_guide"),
+                ("Your activity", "your_activity"),
+                ("Quick actions", "quick_actions"),
+                ("Recent activity", "recent_activity"),
+            ]
+            home_links = []
+            for label, section_id in home_sections:
+                home_links.append(
+                    f'<a href="#{section_id}" data-home-section="{section_id}" class="home-menu-link">{label}</a>'
+                )
+            home_state_class = (
+                " home-menu-current"
+                if st.session_state.screen == "FARMER_HOME"
+                else ""
+            )
+            st.markdown(
+                """
+            <style>
+                html { scroll-behavior: smooth; }
+                div[data-testid="stVerticalBlock"] > div { overflow: visible !important; }
+                .st-key-main-navigation div[data-testid="stHorizontalBlock"] {
+                    align-items: center;
+                    gap: .3rem;
+                    padding: .35rem;
+                    border: 1px solid var(--line);
+                    border-radius: 18px;
+                    background: #eaf0e8;
+                }
+                .st-key-main-navigation .st-key-home-menu-actions {
+                    position: fixed !important;
+                    top: 0 !important;
+                    left: -10000px !important;
+                    width: 1px !important;
+                    height: 1px !important;
+                    overflow: hidden !important;
+                }
+                .st-key-main-navigation [data-testid="stColumn"]:first-child [data-testid="stElementContainer"] {
+                    min-height: 52px;
+                }
+                .st-key-main-navigation .st-key-app-navigation div[data-testid="stRadio"] > div[role="radiogroup"] {
+                    width: 100%;
+                    gap: .25rem;
+                    padding: 0;
+                    border: 0;
+                    background: transparent;
+                    flex-wrap: nowrap;
+                    overflow-x: auto;
+                }
+                .st-key-main-navigation .st-key-app-navigation [data-testid="stRadio"] {
+                    width: 100%;
+                }
+                .st-key-main-navigation .st-key-app-navigation div[data-testid="stRadio"] label {
+                    flex: 1 1 0;
+                    min-width: 0;
+                    min-height: 52px;
+                    margin-right: 0 !important;
+                    padding: .65rem .35rem !important;
+                    border: 1px solid var(--line);
+                    border-radius: 999px !important;
+                    background: #f8faf5;
+                    font-size: .85rem !important;
+                    white-space: nowrap;
+                }
+                .st-key-main-navigation .st-key-app-navigation div[data-testid="stRadio"] label:not(:has(input:checked)),
+                .st-key-main-navigation .st-key-app-navigation div[data-testid="stRadio"] label:not(:has(input:checked)) p {
+                    color: var(--ink) !important;
+                }
+                .st-key-main-navigation .st-key-app-navigation div[data-testid="stRadio"] label:has(input:checked) {
+                    background: var(--moss);
+                    border-color: var(--moss);
+                    color: #fff !important;
+                    box-shadow: 0 3px 10px rgba(40, 97, 73, .2);
+                }
+                .st-key-main-navigation .st-key-app-navigation div[data-testid="stRadio"] label:has(input:checked) p {
+                    color: #fff !important;
+                }
+                .home-menu {
+                    position: relative;
+                    z-index: 9999;
+                    display: flex;
+                    width: 100%;
+                    height: 52px;
+                    justify-content: center;
+                }
+                .st-key-main-navigation .st-key-app-navigation [data-testid="stElementContainer"] {
+                    width: 100%;
+                }
+                .home-menu-label {
+                    position: relative;
+                    display: flex;
+                    width: 100%;
+                    height: 52px;
+                    align-items: center;
+                    justify-content: center;
+                    padding: .65rem .35rem;
+                    border: 1px solid var(--line);
+                    border-radius: 999px;
+                    background: #f8faf5;
+                    color: var(--ink);
+                    font-size: .85rem;
+                    font-weight: 700;
+                    cursor: default;
+                    text-align: center;
+                    white-space: nowrap;
+                    box-sizing: border-box;
+                }
+                .home-menu-label.home-menu-current {
+                    background: var(--moss);
+                    color: #fff;
+                    border-color: var(--moss);
+                    box-shadow: 0 3px 10px rgba(40, 97, 73, .2);
+                }
+                .home-menu:hover .home-menu-label:not(.home-menu-current),
+                .home-menu:focus-within .home-menu-label:not(.home-menu-current) {
+                    background: #edf5dd;
+                    border-color: #b9cbb0;
+                    color: var(--moss);
+                }
+                .st-key-main-navigation .st-key-app-navigation div[data-testid="stRadio"] label:not(:has(input:checked)):hover {
+                    background: #edf5dd;
+                    border-color: #b9cbb0;
+                    color: var(--moss) !important;
+                }
+                .home-menu-label::after {
+                    position: absolute;
+                    right: .75rem;
+                    bottom: .45rem;
+                    left: .75rem;
+                    height: 2px;
+                    background: var(--moss);
+                    content: "";
+                    transform: scaleX(0);
+                    transform-origin: left;
+                    transition: transform .18s ease;
+                }
+                .home-menu-label.home-menu-current::after {
+                    background: var(--lime);
+                }
+                .home-menu:hover .home-menu-label::after,
+                .home-menu:focus-within .home-menu-label::after {
+                    transform: scaleX(1);
+                }
+                .home-menu-dropdown {
+                    position: absolute;
+                    top: 100%;
+                    left: 0;
+                    z-index: 9999;
+                    display: none;
+                    min-width: 14rem;
+                    padding: .45rem;
+                    border: 1px solid #e6ece7;
+                    border-radius: 12px;
+                    background: #fff;
+                    box-shadow: 0 12px 30px rgba(27, 56, 47, .14);
+                }
+                .home-menu:hover .home-menu-dropdown,
+                .home-menu:focus-within .home-menu-dropdown {
+                    display: block;
+                }
+                .home-menu-link {
+                    display: block;
+                    padding: .62rem .75rem;
+                    border-radius: 8px;
+                    color: var(--ink) !important;
+                    font-size: .84rem;
+                    text-decoration: none !important;
+                    white-space: nowrap;
+                }
+                .home-menu-link:hover,
+                .home-menu-link:focus-visible {
+                    background: #f0f5eb;
+                    color: var(--moss) !important;
+                }
+            </style>
+            <div class="home-menu">
+            """
+                + f'<span class="home-menu-label{home_state_class}" tabindex="0">Home</span>'
+                + """
+                <div class="home-menu-dropdown">
+            """
+            + "".join(home_links)
+            + """
+                </div>
+            </div>
+            """,
+                unsafe_allow_html=True,
+            )
+        with screen_navigation_col:
+            with st.container(key="app-navigation"):
+                st.radio(
+                    "Navigate",
+                    navigation_screens,
+                    index=(
+                        navigation_screens.index(st.session_state.screen_navigation)
+                        if st.session_state.screen_navigation in navigation_screens
+                        else None
+                    ),
+                    horizontal=True,
+                    label_visibility="collapsed",
+                    format_func=lambda screen: NAV_LABELS[screen],
+                    key="screen_navigation",
+                    on_change=sync_screen_navigation,
+                )
+        with st.container(key="home-menu-actions"):
+            for label, section_id in home_sections:
+                st.button(
+                    label,
+                    key=f"home-menu-{section_id}",
+                    on_click=navigate_home_section,
+                    args=(section_id,),
+                )
+        components.html(
+            """
+            <script>
+                const parentDocument = window.parent.document;
+                if (!parentDocument.__paddyHomeNavigationBound) {
+                    parentDocument.addEventListener("click", (event) => {
+                        const link = event.target.closest(".home-menu-link");
+                        if (!link) return;
+
+                        event.preventDefault();
+                        const sectionId = link.dataset.homeSection;
+                        const target = parentDocument.getElementById(sectionId);
+                        if (target) {
+                            target.scrollIntoView({ behavior: "smooth", block: "start" });
+                            window.parent.history.replaceState(null, "", "#" + sectionId);
+                            return;
+                        }
+
+                        const action = parentDocument.querySelector(
+                            ".st-key-home-menu-" + sectionId + " button"
+                        );
+                        if (action) action.click();
+                    });
+                    parentDocument.__paddyHomeNavigationBound = true;
+                }
+            </script>
+            """,
+            height=0,
+        )
 SCREENS[st.session_state.screen].render(CTX,user)
 st.markdown('<div style="text-align:center;color:#64766a;font-size:.75rem;margin-top:4rem">PaddyCare · Observe early, act carefully, grow stronger.</div>',unsafe_allow_html=True)

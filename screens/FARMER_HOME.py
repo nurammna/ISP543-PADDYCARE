@@ -4,6 +4,7 @@ from urllib.parse import urlencode
 from urllib.request import urlopen
 
 import streamlit as st
+import streamlit.components.v1 as components
 
 
 WEATHER_LOCATIONS = [
@@ -42,6 +43,16 @@ WEATHER_CODES = {
     95: ("⛈️", "Thunderstorm"),
     96: ("⛈️", "Thunderstorm with hail"),
     99: ("⛈️", "Thunderstorm with heavy hail"),
+}
+
+HOME_SECTION_IDS = {
+    "farmer_dashboard",
+    "local_conditions",
+    "how_it_works",
+    "video_guide",
+    "your_activity",
+    "quick_actions",
+    "recent_activity",
 }
 
 
@@ -102,6 +113,7 @@ def get_current_weather(location):
 
 
 def render_weather():
+    st.markdown('<div id="local_conditions"></div>', unsafe_allow_html=True)
     st.markdown(
         '<div class="section-label"><span class="eyebrow">Local conditions</span><h2>Weather at your field.</h2></div>',
         unsafe_allow_html=True,
@@ -160,11 +172,13 @@ def render_weather():
 
 
 def render(ctx,user):
+    st.markdown('<div id="farmer_dashboard"></div>', unsafe_allow_html=True)
     ctx["page_header"]("Farmer dashboard",f"Good morning, {user['name'].split()[0]}.",f"Here is the latest view of {user['farm']}.")
     st.markdown('<div class="hero"><div class="eyebrow">Your field, one glance away</div><h2>Catch crop problems early.</h2><p>Record symptoms, get a likely diagnosis, and follow practical next steps before an issue spreads across the field.</p></div>',unsafe_allow_html=True)
 
     render_weather()
 
+    st.markdown('<div id="how_it_works"></div>', unsafe_allow_html=True)
     st.markdown(
         '<div class="section-label"><span class="eyebrow">How it works</span><h2>How PaddyCare checks crop health.</h2></div>',
         unsafe_allow_html=True,
@@ -176,6 +190,7 @@ def render(ctx,user):
         "Use the result as an early guide, not a confirmed diagnosis."
     )
 
+    st.markdown('<div id="video_guide"></div>', unsafe_allow_html=True)
     st.markdown(
         '<div class="section-label"><span class="eyebrow">Video guide</span><h2>How to use PaddyCare.</h2></div>',
         unsafe_allow_html=True,
@@ -190,6 +205,7 @@ def render(ctx,user):
     latest_result = latest["disease"] if latest else "—"
     latest_date = latest["timestamp"] if latest else "No checks yet"
 
+    st.markdown('<div id="your_activity"></div>', unsafe_allow_html=True)
     st.markdown(
         '<div class="section-label"><span class="eyebrow">Your activity</span><h2>Field health overview.</h2></div>',
         unsafe_allow_html=True,
@@ -207,12 +223,14 @@ def render(ctx,user):
                 unsafe_allow_html=True,
             )
 
+    st.markdown('<div id="quick_actions"></div>', unsafe_allow_html=True)
     st.markdown('<div class="section-label"><span class="eyebrow">Quick actions</span><h2>What would you like to do?</h2></div>',unsafe_allow_html=True)
     for col,icon,title,copy,screen in zip(st.columns(3),["🩺","📚","🗂"],["Check symptoms","Browse disease library","View past reports"],["Run a guided crop health check.","Learn common paddy diseases.","Review previous diagnoses."],["SYMPTOMS_CHECKLIST","DISEASE_LIBRARY","DIAGNOSIS_HISTORY"]):
         with col:
             st.markdown(f'<div class="card"><div class="icon-tile">{icon}</div><h3>{title}</h3><p>{copy}</p></div>',unsafe_allow_html=True)
             if st.button(title,key=screen,use_container_width=True): st.session_state.screen=screen; st.rerun()
 
+    st.markdown('<div id="recent_activity"></div>', unsafe_allow_html=True)
     st.markdown(
         '<div class="section-label"><span class="eyebrow">Recent activity</span><h2>Latest diagnoses.</h2></div>',
         unsafe_allow_html=True,
@@ -225,3 +243,19 @@ def render(ctx,user):
                 f'<div class="card" style="margin:.6rem 0"><b>🌾 {record["disease"]}</b> <span class="pill">{record["risk"]} priority</span><br><span class="mono">{record["field"]} · {record["timestamp"]}</span></div>',
                 unsafe_allow_html=True,
             )
+
+    section_id = st.session_state.get("home_section")
+    scroll_target = section_id if section_id in HOME_SECTION_IDS else ""
+    if scroll_target:
+        components.html(
+            f"""
+            <script>
+                window.setTimeout(() => {{
+                    const target = window.parent.document.getElementById({json.dumps(scroll_target)});
+                    if (target) target.scrollIntoView({{ behavior: "smooth", block: "start" }});
+                }}, 100);
+            </script>
+            """,
+            height=0,
+        )
+        st.session_state.home_section = None

@@ -2,11 +2,8 @@ from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
 import hashlib
 import streamlit as st
-<<<<<<< HEAD
 import streamlit.components.v1 as components
-=======
 import database as db
->>>>>>> 3c81b006c47c82a10ac89eacf7a8e6ccdd1718a6
 
 st.set_page_config(page_title="PaddyCare", page_icon="🌾", layout="wide", initial_sidebar_state="collapsed")
 

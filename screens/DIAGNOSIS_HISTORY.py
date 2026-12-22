@@ -24,5 +24,13 @@ def render(ctx,user=None):
                 with st.expander("Symptoms reported"):
                     for symptom in record["symptoms"]:
                         st.write(f"• {symptom}")
+            if record.get("fired_rules"):
+                with st.expander("Rules explanation"):
+                    for rule in record["fired_rules"]:
+                        if isinstance(rule, dict):
+                            st.write(
+                                f"**[{rule.get('rule_id', '')}]** "
+                                f"{rule.get('explanation', '')}"
+                            )
             if record["photo_uploaded"]:
                 st.caption("A field photo was included.")

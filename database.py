@@ -142,6 +142,7 @@ def get_user_history(email):
     for r in rows:
         item = dict(r)
         item["symptoms"] = json.loads(item["symptoms"]) if item["symptoms"] else []
+        item["fired_rules"] = json.loads(item["fired_rules"]) if item["fired_rules"] else []
         item["photo_uploaded"] = bool(item["photo_uploaded"])
         history.append(item)
     return history

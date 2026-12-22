@@ -30,8 +30,19 @@ def render(ctx, user=None):
                 .st-key-symptom-checklist-page [data-testid="stMarkdownContainer"]:has(h1) {
                     text-align: center;
                 }
+                .st-key-symptom-checklist-page [data-testid="stMarkdownContainer"]:has(h1) .eyebrow {
+                    color: var(--muted);
+                    font-family: inherit;
+                    font-size: .95rem;
+                    font-weight: 400;
+                    letter-spacing: normal;
+                    text-transform: none;
+                }
                 .st-key-symptom-checklist-page [data-testid="stMarkdownContainer"]:has(h1) p {
-                    margin: .6rem auto 1.5rem;
+                    max-width: 42rem;
+                    margin: .5rem auto 1.5rem;
+                    font-size: .9rem;
+                    line-height: 1.6;
                 }
                 .st-key-symptom-checklist-page [data-testid="stProgress"] {
                     max-width: 680px;
@@ -92,6 +103,10 @@ def render(ctx, user=None):
                     border: 1px solid var(--line);
                     border-radius: 14px;
                     background: #f8faf5;
+                    transition: border-color .18s ease, box-shadow .18s ease;
+                }
+                .st-key-symptom-checklist-page [data-testid="stSelectbox"] [role="combobox"]:hover {
+                    border-color: #b9cbb0;
                 }
                 .st-key-symptom-checklist-page [data-testid="stFileUploader"],
                 .st-key-symptom-checklist-page [data-testid="stExpander"] {
@@ -124,9 +139,8 @@ def _render_checklist(ctx, user=None):
     # ==========================================================
     if step == 1:
         ctx["page_header"](
-            "Step 1 of 3",
+            f"Select your paddy category and variety.",
             "What type of paddy are you growing?",
-            "Select your paddy category and variety.",
         )
 
         categories = sorted(df["Paddy_Category"].dropna().unique())
@@ -165,9 +179,8 @@ def _render_checklist(ctx, user=None):
         selected_var = st.session_state.selected_var
 
         ctx["page_header"](
-            "Step 2 of 3",
-            "Which part of the plant is affected?",
             f"Showing plant parts recorded for {selected_var} ({selected_cat}).",
+            "Which part of the plant is affected?",
         )
 
         df_var = df[(df["Paddy_Category"] == selected_cat) & (df["Paddy_Variety"] == selected_var)]
@@ -202,9 +215,8 @@ def _render_checklist(ctx, user=None):
         selected_part = st.session_state.selected_part
 
         ctx["page_header"](
-            "Step 3 of 3",
-            f"Describe the symptoms on {selected_part}",
             f"Variety: {selected_var} • Only matching colors and shapes are shown.",
+            f"Describe the symptoms on {selected_part}",
         )
 
         df_part = df[

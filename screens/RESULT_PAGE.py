@@ -2,7 +2,7 @@ import streamlit as st
 
 def render(ctx, user=None):
     disease = ctx["pick_disease"](st.session_state.get("uploaded_photo"), st.session_state.get("selected_symptoms", []))
-    ctx["page_header"]("Step 2 of 2", "Your crop health result.", "This screening result guides your next field check.")
+    ctx["page_header"]("", "Your crop health result.", "This screening result guides your next field check.")
     
     photo = st.session_state.get("uploaded_photo")
     left, right = st.columns([1, 1.3])
@@ -26,7 +26,7 @@ def render(ctx, user=None):
             unsafe_allow_html=True
         )
 
-        # --- TAMBAHAN KAD RULES EXPLANATION ---
+        # add on rules explanation
         fired_rules = st.session_state.get("fired_rules", [])
         if fired_rules:
             rules_html = ''.join(f'<p style="font-family:monospace;background:#f4f7f2;padding:0.45rem 0.7rem;border-radius:6px;margin:0.35rem 0;">{r}</p>' for r in fired_rules)

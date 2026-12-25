@@ -117,32 +117,31 @@ def render(ctx, user):
 
         with st.container(border=True):
             st.subheader("Recent Field Activity & Insights")
-            m1, m2, m3 = st.columns(3)
             last_date = last_record["timestamp"].split(",")[0] if last_record else "No checks yet"
             last_disease = last_record["disease"] if last_record else "—"
             last_risk = last_record["risk"] if last_record else "—"
 
-            with m1:
-                st.markdown(
-                    f'<div class="card"><span class="eyebrow">Total checks</span>'
-                    f'<h3 style="margin:0.3rem 0 0;">{total_checks}</h3></div>',
-                    unsafe_allow_html=True,
-                )
-            with m2:
-                st.markdown(
-                    f'<div class="card"><span class="eyebrow">Last check</span>'
-                    f'<p style="margin:0.3rem 0 0;"><b>{last_date}</b></p></div>',
-                    unsafe_allow_html=True,
-                )
-            with m3:
-                st.markdown(
-                    f'<div class="card"><span class="eyebrow">Latest risk</span>'
-                    f'<p style="margin:0.3rem 0 0;"><b>{last_risk}</b> ({last_disease})</p></div>',
-                    unsafe_allow_html=True,
-                )
+            st.markdown(
+                f"""
+                <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:0.75rem; margin-bottom:0.75rem;">
+                    <div class="card" style="height:100%; display:flex; flex-direction:column; justify-content:center; padding:1rem;">
+                        <span class="eyebrow">Total checks</span>
+                        <div style="font-size:1.15rem; font-weight:700; margin-top:0.35rem;">{total_checks}</div>
+                    </div>
+                    <div class="card" style="height:100%; display:flex; flex-direction:column; justify-content:center; padding:1rem;">
+                        <span class="eyebrow">Last check</span>
+                        <div style="font-size:1.0rem; font-weight:700; margin-top:0.35rem;">{last_date}</div>
+                    </div>
+                    <div class="card" style="height:100%; display:flex; flex-direction:column; justify-content:center; padding:1rem;">
+                        <span class="eyebrow">Latest risk</span>
+                        <div style="font-size:1.0rem; font-weight:700; margin-top:0.35rem;">{last_risk} ({last_disease})</div>
+                    </div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
 
             if records:
-                st.markdown("<div style='margin-top:0.75rem'></div>", unsafe_allow_html=True)
                 for r in records[:3]:
                     st.write(f"• **{r['timestamp']}** — {r['disease']} ({r['risk']} risk)")
             else:

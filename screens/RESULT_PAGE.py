@@ -33,7 +33,7 @@ def render(ctx, user=None):
     with right:
         st.markdown(
             f'<div class="result-head"><span class="confidence">'
-            f'{escape(str(disease["risk"]))} priority</span>'
+            f'{escape(str(disease["risk"]))} risk</span>'
             f'<h2>{escape(str(disease["icon"]))} {escape(str(disease["name"]))}</h2>'
             f'<div class="mono">{escape(str(disease["malay"]))}</div>'
             f'<p>{escape(str(disease["causes"]))}</p></div>',

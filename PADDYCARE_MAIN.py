@@ -4,6 +4,7 @@ import hashlib
 import streamlit as st
 import streamlit.components.v1 as components
 import database as db
+import inference_engine as ie
 
 st.set_page_config(page_title="PaddyCare", page_icon="🌾", layout="wide", initial_sidebar_state="collapsed")
 
@@ -12,10 +13,176 @@ USERS = {
     "farmer@paddycare.demo": {"password":"farmer123", "name":"nica & ammna", "role":"Farmer", "farm":"sawah seri muka"},
 }
 DISEASES = [
-    {"name":"Rice Blast","malay":"Hawar Daun / Karah","risk":"High","symptoms":["Diamond-shaped lesions with grey centres","Brown or reddish margins on leaves","Neck infection may cause panicles to break"],"causes":"Often favoured by high humidity, prolonged leaf wetness, excess nitrogen, and dense planting.","actions":["Remove heavily infected leaves where practical","Avoid excess nitrogen fertiliser","Improve field airflow and follow local fungicide guidance"],"icon":"🍂"},
-    {"name":"Bacterial Leaf Blight","malay":"Hawar Daun Bakteria","risk":"Medium","symptoms":["Water-soaked streaks near leaf edges","Yellow to white wavy lesions","Leaves dry from the tip downward"],"causes":"Spreads through rain splash, irrigation water, wounds, and contaminated tools or seedlings.","actions":["Use clean seed and seedlings","Avoid walking through wet crops","Keep bunds and irrigation channels managed"],"icon":"🌾"},
-    {"name":"Sheath Blight","malay":"Hawar Sarung","risk":"Medium","symptoms":["Oval green-grey lesions on the leaf sheath","Lesions expand upward into the canopy","Lodging and poor grain filling in severe cases"],"causes":"More common in dense canopies with high humidity and prolonged standing water.","actions":["Reduce unnecessary plant density","Manage nitrogen carefully","Monitor lower sheaths after canopy closure"],"icon":"🌿"},
-    {"name":"Brown Spot","malay":"Bintik Coklat","risk":"Low","symptoms":["Small circular brown spots","Yellow halos around older lesions","Poor grain quality when infection is severe"],"causes":"Can be associated with nutrient stress, poor soil fertility, and infected seed.","actions":["Use balanced fertiliser","Improve soil condition","Use clean seed and remove crop residue responsibly"],"icon":"🟤"},
+    {
+        "name": "Rice Blast",
+        "malay": "Karah Daun / Hawar Daun",
+        "risk": "High",
+        "symptoms": [
+            "Diamond-shaped or spindle lesions with grey centres",
+            "Brown or reddish margins on leaves",
+            "Tiny water-soaked specks in early stages",
+        ],
+        "causes": "Favoured by high humidity, prolonged leaf wetness, excess nitrogen, and dense planting.",
+        "actions": [
+            "Remove heavily infected leaves where practical",
+            "Avoid excess nitrogen fertiliser",
+            "Improve field airflow and follow local fungicide guidance",
+        ],
+        "icon": "🍂",
+    },
+    {
+        "name": "Neck Blast",
+        "malay": "Karah Tangkal / Karah Leher",
+        "risk": "High",
+        "symptoms": [
+            "Dark brown-black rotting band on the panicle neck",
+            "Girdling lesions that cause panicles to break or dry",
+            "Poor grain filling or empty grains on affected panicles",
+        ],
+        "causes": "Fungal infection at the panicle neck during flowering under cool, humid, and wet conditions.",
+        "actions": [
+            "Apply recommended fungicide protectively at booting/heading stage",
+            "Avoid excessive nitrogen before flowering",
+            "Use blast-resistant paddy varieties",
+        ],
+        "icon": "🥀",
+    },
+    {
+        "name": "Bacterial Leaf Blight (BLB)",
+        "malay": "Hawar Daun Bakteria",
+        "risk": "High",
+        "symptoms": [
+            "Yellow-orange wavy stripes starting from leaf tips or edges",
+            "Bleached grey-white lesions with leaf curling",
+            "Whole plant wilting or greyish-green rolling in severe cases",
+        ],
+        "causes": "Spreads through rain splash, irrigation water, wounds, and contaminated tools or seedlings.",
+        "actions": [
+            "Use clean, certified seed and resistant varieties",
+            "Avoid walking through wet crops and manage field drainage",
+            "Keep bunds and irrigation channels clean",
+        ],
+        "icon": "🌾",
+    },
+    {
+        "name": "Sheath Blight",
+        "malay": "Hawar Sarung",
+        "risk": "Medium",
+        "symptoms": [
+            "Greenish-grey oval or elliptical lesions on the leaf sheath",
+            "Irregular blotches and snakeskin pattern expanding upward",
+            "Dried or blighted leaves in severe infections",
+        ],
+        "causes": "Common in dense canopies with high humidity, high nitrogen, and prolonged standing water.",
+        "actions": [
+            "Reduce unnecessary plant density for better airflow",
+            "Manage nitrogen fertiliser carefully",
+            "Apply systemic fungicide if lesions spread above the lower sheath",
+        ],
+        "icon": "🌿",
+    },
+    {
+        "name": "Brown Spot",
+        "malay": "Bintik Coklat",
+        "risk": "Low",
+        "symptoms": [
+            "Small circular or oval dark brown spots on leaves",
+            "Yellow halos around older lesions",
+            "Blackish-brown discoloration on grains and scorched seedlings",
+        ],
+        "causes": "Associated with nutrient deficiency, poor soil fertility, water stress, and infected seed.",
+        "actions": [
+            "Use balanced fertiliser (especially potassium and phosphorus)",
+            "Improve soil condition and water management",
+            "Use clean seed and remove crop residue after harvest",
+        ],
+        "icon": "🟤",
+    },
+    {
+        "name": "Rice Tungro",
+        "malay": "Penyakit Tungro",
+        "risk": "High",
+        "symptoms": [
+            "Yellow-orange leaf discoloration starting from the tip",
+            "Stunted growth and twisted or mottled leaves",
+            "Incomplete panicle emergence and empty grains",
+        ],
+        "causes": "Viral disease transmitted by green leafhoppers, often aggravated by staggered planting schedules.",
+        "actions": [
+            "Control green leafhopper vectors early",
+            "Practice synchronous planting across neighbouring fields",
+            "Remove and destroy infected plants (no chemical cure once infected)",
+        ],
+        "icon": "🦠",
+    },
+    {
+        "name": "Bacterial Leaf Streak (BLS)",
+        "malay": "Jalur Daun Bakteria",
+        "risk": "Medium",
+        "symptoms": [
+            "Narrow linear yellow-orange streaks between leaf veins",
+            "Dark green water-soaked streaks on leaves",
+            "Streaks coalesce into brown patches in advanced stages",
+        ],
+        "causes": "Bacterial infection spreading rapidly via wind-driven rain, heavy dew, and leaf contact.",
+        "actions": [
+            "Use disease-free seeds and resistant varieties",
+            "Avoid excessive nitrogen application",
+            "Ensure good field drainage and avoid working in wet fields",
+        ],
+        "icon": "📏",
+    },
+    {
+        "name": "Bacterial Panicle Blight (BPB)",
+        "malay": "Hawar Bulir Bakteria",
+        "risk": "Medium",
+        "symptoms": [
+            "Dark brown rotting or discoloration on panicles and grains",
+            "Small dark spots on glumes and light grey husk discoloration",
+            "Light, unfilled grains standing upright",
+        ],
+        "causes": "Seed-borne bacterial disease favoured by high nighttime temperatures and high humidity during heading.",
+        "actions": [
+            "Avoid excessive nitrogen fertiliser",
+            "Use clean, certified seeds and maintain proper field drainage",
+            "Remove infected crop residues after harvest",
+        ],
+        "icon": "🌽",
+    },
+    {
+        "name": "Sheath Rot",
+        "malay": "Reput Sarung",
+        "risk": "Medium",
+        "symptoms": [
+            "Reddish-brown irregular blotches on the boot and flag leaf sheath",
+            "Incomplete or partial emergence of the panicle",
+            "Greyish-brown rotting spots on leaf sheaths and florets",
+        ],
+        "causes": "Fungal infection affecting the flag leaf sheath enclosing young panicles under humid conditions.",
+        "actions": [
+            "Maintain proper plant spacing and field hygiene",
+            "Avoid insect injury (stem borers/planthoppers) that creates entry wounds",
+            "Use healthy seeds and balanced nutrients",
+        ],
+        "icon": "🍂",
+    },
+    {
+        "name": "Brown Planthopper",
+        "malay": "Bena Perang",
+        "risk": "High",
+        "symptoms": [
+            "Yellow-brown leaves showing 'hopperburn' appearance",
+            "Whole plant drying with scorched appearance",
+            "Circular patches of dying and lodging plants in the field",
+        ],
+        "causes": "Insect pest infestation feeding on plant sap at the base of rice stems, favoured by dense planting and heavy nitrogen.",
+        "actions": [
+            "Monitor stem bases regularly for hopper populations",
+            "Drain field water temporarily if infestation is severe",
+            "Use resistant varieties and avoid broad-spectrum insecticides that kill natural predators",
+        ],
+        "icon": "🦗",
+    },
 ]
 
 #additional for db
@@ -325,6 +492,7 @@ def disease_card(d):
 def load_screen(filename):
     spec=spec_from_file_location("paddycare_"+filename[:-3],Path(__file__).parent/"screens"/filename); mod=module_from_spec(spec); spec.loader.exec_module(mod); return mod
 
+# backward_chaining for next phase (jic)
 CTX = {
     "page_header": page_header,
     "auth_header": auth_header,
@@ -338,6 +506,8 @@ CTX = {
     "USERS": USERS,
     "DISEASES": DISEASES,
     "CHECKLIST": CHECKLIST,
+    "forward_chaining": ie.forward_chaining,
+    "backward_chaining": ie.backward_chaining,
 }
 FILES={"LOGIN_PAGE":"LOGIN_PAGE.py","SIGNUP_PAGE":"SIGNUP_PAGE.py","FARMER_HOME":"FARMER_HOME.py","SYMPTOMS_CHECKLIST":"SYMPTOMS_CHECKLIST.py","RESULT_PAGE":"RESULT_PAGE.py","DISEASE_LIBRARY":"DISEASE_LIBRARY.py","PROFILE_SETTINGS":"PROFILE_SETTINGS.py","DIAGNOSIS_HISTORY":"DIAGNOSIS_HISTORY.py"}
 SCREENS={key:load_screen(file) for key,file in FILES.items()}

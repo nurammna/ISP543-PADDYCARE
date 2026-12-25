@@ -201,33 +201,15 @@ def render(ctx, user=None):
 
         if not submitted:
             return
-
-        matches = [
-            row for row in color_rows
-            if row["Symptom_Shape"] == selected_shape
-        ]
-        matched_names = sorted({row["Disease"] for row in matches})
-        selected_summary = [
-            f"Category: {selected_category}",
-            f"Variety: {selected_variety}",
-            f"Part: {selected_part}",
-            f"Color: {selected_color}",
-            f"Shape: {selected_shape}",
-        ]
-        disease = _result_disease(ctx, matched_names, selected_summary)
-        fired_rules = [
-            {
-                "rule_id": f"R{index:03d}",
-                "explanation": (
-                    f"If category is {row['Paddy_Category']}, variety is "
-                    f"{row['Paddy_Variety']}, affected part is "
-                    f"{row['Affected_Part']}, colour is {row['Symptom_Color']}, "
-                    f"and shape is {row['Symptom_Shape']}, "
-                    f"then the disease is {row['Disease']}."
-                ),
-            }
-            for index, row in enumerate(matches, start=1)
-        ]
+        
+        disease, selected_summary, fired_rules = ctx["forward_chaining"](
+        category=selected_category,
+        variety=selected_variety,
+        part=selected_part,
+        color=selected_color,
+        shape=selected_shape,
+        diseases_db=ctx["DISEASES"],
+        )
 
         ctx["save_diagnosis"](
             email=st.session_state.email,

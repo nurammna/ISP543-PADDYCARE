@@ -1,3 +1,5 @@
+from html import escape
+
 import streamlit as st
 
 
@@ -13,40 +15,62 @@ def render(ctx, user=None):
         st.info("No diagnoses yet. Complete a symptom check to add your first record.")
         return
 
-    # Peta nama penyakit -> risk sebenar daripada Disease Library
-    disease_risk_map = {
-        d["name"].strip().lower(): d["risk"] for d in ctx["DISEASES"]
+    disease_map = {
+        d["name"].strip().lower(): d for d in ctx["DISEASES"]
     }
 
     for record in records:
-        risk = record.get("risk", "")
-        if not risk or risk.strip().lower() == "unrated":
-            risk = disease_risk_map.get(
-                record["disease"].strip().lower(), "Unrated"
-            )
+        disease_name = str(record.get("disease") or "Unidentified")
+        disease = disease_map.get(disease_name.strip().lower())
+        risk_value = record.get("risk")
+        risk = ctx["risk_label"](risk_value)
+        status_class = ctx["risk_class"](risk_value)
+        if risk == "Unrated":
+            actions = ctx["UNRATED_ACTIONS"]
+        else:
+            actions = disease.get("actions", []) if disease else []
+        if not actions:
+            actions = [
+                "Recheck the symptoms and compare them with the Disease Library.",
+                "Avoid applying treatments until the cause is better identified.",
+                "Ask a local agricultural extension officer for advice if symptoms spread.",
+            ]
 
         with st.container(border=True):
             title_col, risk_col = st.columns([3, 1])
             with title_col:
-                st.subheader(f"🌾 {record['disease']}")
-                st.caption(f"{record['field']} · {record['timestamp']}")
+                st.subheader(f"🌾 {disease_name}")
+                st.caption(
+                    f"{record.get('field') or 'Field'} · "
+                    f"{record.get('timestamp') or 'Date unavailable'}"
+                )
             with risk_col:
                 st.markdown(
-                    f'<span class="pill">{risk} risk</span>',
+                    f'<span class="risk-badge {status_class}">'
+                    f'{escape(risk)} risk</span>',
                     unsafe_allow_html=True,
                 )
 
-            if record["symptoms"]:
+            if record.get("symptoms"):
                 with st.expander("Symptoms reported"):
                     for symptom in record["symptoms"]:
                         st.write(f"• {symptom}")
-            if record.get("fired_rules"):
-                with st.expander("Rules explanation"):
+            with st.expander("Rules explanation"):
+                fired_rules = record.get("fired_rules") or []
+                if fired_rules and all(
+                    isinstance(rule, dict) for rule in fired_rules
+                ):
                     for rule in record["fired_rules"]:
-                        if isinstance(rule, dict):
-                            st.write(
-                                f"**[{rule.get('rule_id', '')}]** "
-                                f"{rule.get('explanation', '')}"
-                            )
-            if record["photo_uploaded"]:
+                        st.write(
+                            f"**[{rule.get('rule_id', '')}]** "
+                            f"{rule.get('explanation', '')}"
+                        )
+                else:
+                    selected = record.get("symptoms", [])
+                    selected_text = ", ".join(str(item) for item in selected) or "field image"
+                    st.write(f"Based on observed symptoms: {selected_text}.")
+            with st.expander("Actions"):
+                for action in actions:
+                    st.write(f"• {action}")
+            if record.get("photo_uploaded"):
                 st.caption("A field photo was included.")

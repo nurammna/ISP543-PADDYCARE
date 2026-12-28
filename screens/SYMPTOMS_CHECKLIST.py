@@ -42,16 +42,12 @@ def _result_disease(ctx, matched_names, symptoms):
     disease_name = ", ".join(matched_names) if matched_names else "Unidentified symptoms"
     return {
         "name": disease_name,
-        "malay": "Dataset match; confirmation recommended",
+        "malay": "",
         "risk": "Unrated",
         "icon": "🌾",
         "causes": "This is a screening match based on the selected crop and visible symptoms.",
         "symptoms": symptoms,
-        "actions": [
-            "Compare the symptoms with the field before taking action",
-            "Monitor affected plants and record any changes",
-            "Consult a local agricultural officer for confirmation",
-        ],
+        "actions": list(ctx["UNRATED_ACTIONS"]),
     }
 
 

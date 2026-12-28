@@ -170,6 +170,26 @@ def save_diagnosis(email, disease_name, risk, field, timestamp, symptoms_list, p
     conn.close()
 
 
+def mark_latest_diagnosis_photo(email):
+    conn = get_connection()
+    try:
+        conn.execute(
+            """UPDATE diagnosis_history
+               SET photo_uploaded = 1
+               WHERE history_id = (
+                   SELECT history_id
+                   FROM diagnosis_history
+                   WHERE user_email = ?
+                   ORDER BY history_id DESC
+                   LIMIT 1
+               )""",
+            (email.strip().lower(),),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+
 def update_user_profile(email, name, farm, phone, language):
     conn = get_connection()
     conn.execute(

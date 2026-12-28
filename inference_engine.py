@@ -986,7 +986,7 @@ def build_disease_result(matched_names, symptoms, diseases_db):
     disease_name = ", ".join(matched_names) if matched_names else "Unidentified symptoms"
     return {
         "name": disease_name,
-        "malay": "Knowledge base match; confirmation recommended",
+        "malay": "",
         "risk": "Unrated",
         "icon": "🌾",
         "causes": "This is a screening match based on the selected crop and visible symptoms.",

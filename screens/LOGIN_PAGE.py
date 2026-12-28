@@ -46,7 +46,7 @@ def render(ctx):
         )
 
     with login_col:
-        with st.container(border=True):
+        with st.container(border=True, key="login-card"):
             ctx["auth_header"]()
 
             st.markdown(
@@ -88,7 +88,3 @@ def render(ctx):
             if st.button("Create a farmer account", use_container_width=True):
                 st.session_state.auth_screen = "SIGNUP_PAGE"
                 st.rerun()
-
-            st.info("Demo farmer: farmer@paddycare.demo / farmer123")
-
-    

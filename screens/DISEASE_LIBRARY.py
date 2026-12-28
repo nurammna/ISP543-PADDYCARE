@@ -35,6 +35,6 @@ def render(ctx, user=None):
         return
 
     for row in range(0, len(found), 2):
-        for col, d in zip(st.columns(2), found[row:row + 2]):
+        for col, d in zip(st.columns(2, gap="medium"), found[row:row + 2]):
             with col:
                 ctx["disease_card"](d)

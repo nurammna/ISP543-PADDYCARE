@@ -63,10 +63,20 @@ def render(ctx, user=None):
             result_record = records[0]
             disease = _disease_from_history(ctx, result_record)
         else:
-            disease = ctx["pick_disease"](
-                photo,
-                st.session_state.get("selected_symptoms", []),
+            ctx["page_header"](
+                "Your results",
+                "No diagnosis yet.",
+                "Complete a symptom check to see a result here.",
             )
+            if st.button(
+                "Start a symptom check",
+                type="primary",
+                use_container_width=True,
+            ):
+                st.session_state.symptom_step = 1
+                st.session_state.screen = "SYMPTOMS_CHECKLIST"
+                st.rerun()
+            return
     fired_rules = (
         result_record.get("fired_rules", [])
         if result_record

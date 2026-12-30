@@ -219,6 +219,21 @@ def inject_css():
             position: relative;
             z-index: 999991;
         }
+        [data-testid="stFileUploader"] [data-testid="stWidgetLabel"] {
+            width: 100%;
+            text-align: center;
+        }
+        .st-key-checklist_field_photo [data-testid="stWidgetLabel"] {
+            width: 100%;
+            text-align: center !important;
+        }
+        .st-key-checklist_field_photo [data-testid="stWidgetLabel"] * {
+            text-align: center !important;
+        }
+        .st-key-login_email [data-testid="InputInstructions"],
+        .st-key-login_password [data-testid="InputInstructions"] {
+            display: none !important;
+        }
         .card, .hero, .topbar {
             box-shadow: 0 8px 24px rgba(24, 53, 45, .045);
         }
@@ -961,9 +976,45 @@ def inject_css():
                 background: var(--paper) !important;
                 border-color: var(--line) !important;
             }
+            [data-testid="stExpander"] summary {
+                background: var(--paper) !important;
+                color: var(--ink) !important;
+            }
+            [data-testid="stExpander"] summary * {
+                color: var(--ink) !important;
+            }
             .pill, .icon-tile, .confidence {
                 background: var(--lime) !important;
                 color: var(--ink) !important;
+            }
+            .alert-high, .safety {
+                background: #392722 !important;
+                color: var(--ink) !important;
+            }
+            .alert-medium {
+                background: #3a311f !important;
+                color: var(--ink) !important;
+            }
+            .alert-low {
+                background: #223429 !important;
+                color: var(--ink) !important;
+            }
+            [data-testid="stFileUploader"] {
+                background: var(--paper) !important;
+                border-color: #607765 !important;
+                color: var(--ink) !important;
+            }
+            [data-testid="stFileUploader"] [data-testid="stFileUploaderDropzone"] {
+                background: #223129 !important;
+                border-color: #77945e !important;
+                color: var(--ink) !important;
+            }
+            [data-testid="stFileUploader"] [data-testid="stFileUploaderDropzone"] * {
+                color: var(--ink) !important;
+            }
+            [data-testid="stFileUploader"] [data-testid="stFileUploaderDropzone"] button {
+                background: #334b39 !important;
+                border-color: #607765 !important;
             }
             [data-testid="stSidebar"] {
                 background: #17231c !important;

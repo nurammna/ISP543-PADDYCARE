@@ -180,6 +180,7 @@ def render(ctx, user=None):
         photo = st.file_uploader(
             "Upload field photo (optional)",
             type=["jpg", "jpeg", "png", "webp"],
+            key="checklist_field_photo",
         )
 
         back_col, submit_col = st.columns(2)

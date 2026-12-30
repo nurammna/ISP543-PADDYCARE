@@ -218,7 +218,7 @@ def render_weather():
 
 def render(ctx,user):
     st.markdown('<div id="farmer_dashboard"></div>', unsafe_allow_html=True)
-    ctx["page_header"]("Farmer dashboard",f"Good morning, {user['name'].split()[0]}.",f"Here is the latest view of {user['farm']}.")
+    ctx["page_header"]("Farmer dashboard",f"Hello, {user['name'].split()[0]}.",f"Here is the latest view of {user['farm']}.")
     st.markdown(
         '<section class="dashboard-hero">'
         '<div class="dashboard-hero-copy">'

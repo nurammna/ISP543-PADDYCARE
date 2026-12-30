@@ -61,8 +61,17 @@ def render(ctx):
             )
 
             with st.form("login_form"):
-                email = st.text_input("Email address", placeholder="you@example.com")
-                password = st.text_input("Password", type="password", placeholder="Enter your password")
+                email = st.text_input(
+                    "Email address",
+                    placeholder="you@gmail.com",
+                    key="login_email",
+                )
+                password = st.text_input(
+                    "Password",
+                    type="password",
+                    placeholder="Enter your password",
+                    key="login_password",
+                )
                 submitted = st.form_submit_button("Log in", use_container_width=True)
 
             if submitted:
@@ -72,6 +81,23 @@ def render(ctx):
                     st.session_state.authenticated = True
                     st.session_state.user = user
                     st.session_state.email = email.strip().lower()
+                    for key in (
+                        "diagnosed_disease",
+                        "selected_symptoms",
+                        "fired_rules",
+                        "uploaded_photo",
+                        "selected_cat",
+                        "selected_var",
+                        "selected_part",
+                        "selected_color",
+                        "symptom_step",
+                        "checklist_field_photo",
+                        "result_field_photo",
+                    ):
+                        st.session_state.pop(key, None)
+                    st.session_state.screen = "FARMER_HOME"
+                    st.session_state.screen_navigation = None
+                    st.session_state.home_section = None
                     st.rerun()
                 else:
                     st.error("Invalid email or password.")
